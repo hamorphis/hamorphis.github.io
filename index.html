@@ -306,22 +306,70 @@
         <div id="arb" class="calculator active">
             <h2>Arbitrage Calculator</h2>
             <p class="description">
-                Find arbitrage opportunities across multiple bookmakers on 3-way outcomes (1-X-2).
-                Enter odds from different bookmakers to identify profitable opportunities.
+                Find arbitrage opportunities across multiple bookmakers. Choose between 2-way and 3-way outcomes with optional stake rounding.
             </p>
+
+            <div class="form-group">
+                <label>Arbitrage Mode</label>
+                <div class="radio-group">
+                    <label>
+                        <input type="radio" name="arb-mode" value="3-way">
+                        3-way (1-X-2)
+                    </label>
+                    <label>
+                        <input type="radio" name="arb-mode" value="2-way" checked>
+                        2-way
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Stake Rounding</label>
+                <select id="arb-rounding">
+                    <option value="0.01">None (0.01)</option>
+                    <option value="0.1">0.1</option>
+                    <option value="1" selected>1</option>
+                    <option value="10">10</option>
+                </select>
+            </div>
 
             <div class="form-group">
                 <label>Total Stake</label>
                 <input type="number" id="arb-total-stake" placeholder="Enter total amount to distribute" value="100" step="0.01" min="0.01">
             </div>
 
+            <p style="color: #666; font-size: 0.9em; margin-bottom: 15px;">
+                💡 <strong>Tip:</strong> Leave odds fields empty to default them to 1.01. This is useful when you only care about specific outcomes at specific bookmakers.
+            </p>
+
             <div id="bookmakers-container">
                 <div class="bookmaker-row">
-                    <input type="text" placeholder="Bookmaker Name" class="bookie-name">
+                    <select class="bookie-name">
+                        <option value="">Select Bookmaker</option>
+                        <option value="Pinnacle">Pinnacle</option>
+                        <option value="Betano">Betano</option>
+                        <option value="Winbet">Winbet</option>
+                        <option value="Efbet">Efbet</option>
+                        <option value="Other">Other</option>
+                    </select>
                     <input type="number" placeholder="Odds 1" class="odds-1" step="0.01" min="1.01">
                     <input type="number" placeholder="Odds X" class="odds-x" step="0.01" min="1.01">
                     <input type="number" placeholder="Odds 2" class="odds-2" step="0.01" min="1.01">
-                    <button class="btn btn-remove" onclick="removeBookmaker(this)" style="display: none;">Remove</button>
+                    <button class="btn btn-remove" onclick="removeBookmaker(this)">Remove</button>
+                </div>
+                <div class="bookmaker-row">
+                    <select class="bookie-name">
+                        <option value="">Select Bookmaker</option>
+                        <option value="Pinnacle">Pinnacle</option>
+                        <option value="Betano">Betano</option>
+                        <option value="Winbet">Winbet</option>
+                        <option value="Efbet">Efbet</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <input type="number" placeholder="Odds 1" class="odds-1" step="0.01" min="1.01">
+                    <input type="number" placeholder="Odds X" class="odds-x" step="0.01" min="1.01">
+                    <input type="number" placeholder="Odds 2" class="odds-2" step="0.01" min="1.01">
+                    <button class="btn btn-remove" onclick="removeBookmaker(this)">Remove</button>
                 </div>
             </div>
 
@@ -421,17 +469,51 @@
         }
 
         // Arbitrage Calculator Functions
+        function parseOdds(valueStr, defaultValue = 1.01) {
+            // If empty or not provided, use default (1.01)
+            if (valueStr === '' || valueStr === null || isNaN(parseFloat(valueStr))) {
+                return defaultValue;
+            }
+            return parseFloat(valueStr);
+        }
+
+        function roundStake(stake, rounding) {
+            if (rounding <= 0) return stake;
+            return Math.round(stake / rounding) * rounding;
+        }
+
         function addBookmaker() {
             const container = document.getElementById('bookmakers-container');
+            const mode = document.querySelector('input[name="arb-mode"]:checked').value;
             const row = document.createElement('div');
             row.className = 'bookmaker-row';
-            row.innerHTML = `
-                <input type="text" placeholder="Bookmaker Name" class="bookie-name">
-                <input type="number" placeholder="Odds 1" class="odds-1" step="0.01" min="1.01">
-                <input type="number" placeholder="Odds X" class="odds-x" step="0.01" min="1.01">
-                <input type="number" placeholder="Odds 2" class="odds-2" step="0.01" min="1.01">
-                <button class="btn btn-remove" onclick="removeBookmaker(this)">Remove</button>
+            
+            const bookmakerSelect = `
+                <select class="bookie-name">
+                    <option value="">Select Bookmaker</option>
+                    <option value="Pinnacle">Pinnacle</option>
+                    <option value="Betano">Betano</option>
+                    <option value="Winbet">Winbet</option>
+                    <option value="Efbet">Efbet</option>
+                    <option value="Other">Other</option>
+                </select>
             `;
+            
+            if (mode === '2-way') {
+                row.innerHTML = bookmakerSelect + `
+                    <input type="number" placeholder="Odds A" class="odds-1" step="0.01" min="1.01">
+                    <input type="number" placeholder="Odds B" class="odds-x" step="0.01" min="1.01" style="margin-left: 0;">
+                    <input type="hidden" class="odds-2" value="0">
+                    <button class="btn btn-remove" onclick="removeBookmaker(this)">Remove</button>
+                `;
+            } else {
+                row.innerHTML = bookmakerSelect + `
+                    <input type="number" placeholder="Odds 1" class="odds-1" step="0.01" min="1.01">
+                    <input type="number" placeholder="Odds X" class="odds-x" step="0.01" min="1.01">
+                    <input type="number" placeholder="Odds 2" class="odds-2" step="0.01" min="1.01">
+                    <button class="btn btn-remove" onclick="removeBookmaker(this)">Remove</button>
+                `;
+            }
             container.appendChild(row);
             updateRemoveButtons();
         }
@@ -453,8 +535,36 @@
             });
         }
 
+        function updateBookmakerLabels() {
+            const mode = document.querySelector('input[name="arb-mode"]:checked').value;
+            const container = document.getElementById('bookmakers-container');
+            const rows = container.querySelectorAll('.bookmaker-row');
+            
+            rows.forEach(row => {
+                const odds1Input = row.querySelector('.odds-1');
+                const oddsXInput = row.querySelector('.odds-x');
+                const odds2Input = row.querySelector('.odds-2');
+                
+                if (mode === '2-way') {
+                    odds1Input.placeholder = 'Odds A';
+                    oddsXInput.placeholder = 'Odds B';
+                    odds2Input.style.display = 'none';
+                } else {
+                    odds1Input.placeholder = 'Odds 1';
+                    oddsXInput.placeholder = 'Odds X';
+                    odds2Input.style.display = 'block';
+                }
+            });
+        }
+
+        document.querySelectorAll('input[name="arb-mode"]').forEach(radio => {
+            radio.addEventListener('change', updateBookmakerLabels);
+        });
+
         function calculateArbitrage() {
             const totalStake = parseFloat(document.getElementById('arb-total-stake').value);
+            const mode = document.querySelector('input[name="arb-mode"]:checked').value;
+            const rounding = parseFloat(document.getElementById('arb-rounding').value);
             const resultsDiv = document.getElementById('arb-results');
             
             // Validation
@@ -469,18 +579,25 @@
             
             for (let row of rows) {
                 const name = row.querySelector('.bookie-name').value.trim();
-                const odds1 = parseFloat(row.querySelector('.odds-1').value);
-                const oddsX = parseFloat(row.querySelector('.odds-x').value);
-                const odds2 = parseFloat(row.querySelector('.odds-2').value);
+                const odds1 = parseOdds(row.querySelector('.odds-1').value);
+                const oddsX = parseOdds(row.querySelector('.odds-x').value);
+                const odds2 = mode === '2-way' ? 1.01 : parseOdds(row.querySelector('.odds-2').value);
 
-                if (!name) {
-                    resultsDiv.innerHTML = '<div class="error">All bookmaker names must be filled</div>';
+                if (!name || name === '') {
+                    resultsDiv.innerHTML = '<div class="error">All bookmakers must be selected</div>';
                     return;
                 }
 
-                if (isNaN(odds1) || odds1 <= 1 || isNaN(oddsX) || oddsX <= 1 || isNaN(odds2) || odds2 <= 1) {
-                    resultsDiv.innerHTML = `<div class="error">All odds for ${name} must be greater than 1</div>`;
-                    return;
+                if (mode === '2-way') {
+                    if (odds1 <= 1 || oddsX <= 1) {
+                        resultsDiv.innerHTML = `<div class="error">All odds for ${name} must be greater than 1 (empty odds default to 1.01)</div>`;
+                        return;
+                    }
+                } else {
+                    if (odds1 <= 1 || oddsX <= 1 || odds2 <= 1) {
+                        resultsDiv.innerHTML = `<div class="error">All odds for ${name} must be greater than 1 (empty odds default to 1.01)</div>`;
+                        return;
+                    }
                 }
 
                 bookmakers.push({ name, odds1, oddsX, odds2 });
@@ -491,6 +608,14 @@
                 return;
             }
 
+            if (mode === '2-way') {
+                calculateArbitrage2Way(bookmakers, totalStake, rounding, resultsDiv);
+            } else {
+                calculateArbitrage3Way(bookmakers, totalStake, rounding, resultsDiv);
+            }
+        }
+
+        function calculateArbitrage3Way(bookmakers, totalStake, rounding, resultsDiv) {
             // Find best odds
             let best1 = { odds: 0, bookie: '' };
             let bestX = { odds: 0, bookie: '' };
@@ -512,20 +637,28 @@
             const overround = 1 / best1.odds + 1 / bestX.odds + 1 / best2.odds;
 
             // Calculate stakes
-            const stake1 = (totalStake / best1.odds) / overround;
-            const stakeX = (totalStake / bestX.odds) / overround;
-            const stake2 = (totalStake / best2.odds) / overround;
+            let stake1 = (totalStake / best1.odds) / overround;
+            let stakeX = (totalStake / bestX.odds) / overround;
+            let stake2 = (totalStake / best2.odds) / overround;
+
+            // Apply rounding
+            stake1 = roundStake(stake1, rounding);
+            stakeX = roundStake(stakeX, rounding);
+            stake2 = roundStake(stake2, rounding);
+
+            // Recalculate actual total stake
+            const actualTotalStake = stake1 + stakeX + stake2;
 
             // Calculate profits
-            const profit1 = stake1 * best1.odds - totalStake;
-            const profitX = stakeX * bestX.odds - totalStake;
-            const profit2 = stake2 * best2.odds - totalStake;
+            const profit1 = stake1 * best1.odds - actualTotalStake;
+            const profitX = stakeX * bestX.odds - actualTotalStake;
+            const profit2 = stake2 * best2.odds - actualTotalStake;
 
-            const netProfitPct = (profit1 / totalStake) * 100;
+            const netProfitPct = (profit1 / actualTotalStake) * 100;
 
             // Display results
             let html = '<div class="results">';
-            html += '<h3>Results</h3>';
+            html += '<h3>Results (3-way)</h3>';
 
             // Bookmakers
             html += '<div class="results-section"><h4>Bookmakers</h4>';
@@ -577,8 +710,8 @@
             // Stakes
             html += '<div class="results-section"><h4>Stakes</h4>';
             html += `<div class="result-row">
-                <span class="result-label">Total stake</span>
-                <span class="result-value">${totalStake.toFixed(2)}</span>
+                <span class="result-label">Total stake (after rounding)</span>
+                <span class="result-value">${actualTotalStake.toFixed(2)}</span>
             </div>`;
             html += `<div class="result-row">
                 <span class="result-label">Stake on 1 at ${best1.bookie}</span>
@@ -612,6 +745,127 @@
             html += `<div class="result-row">
                 <span class="result-label">If 2 wins</span>
                 <span class="result-value ${profitClass2}">${profit2.toFixed(2)}</span>
+            </div>`;
+            html += `<div class="result-row">
+                <span class="result-label">Net profit %</span>
+                <span class="result-value ${profitClassPct}">${netProfitPct.toFixed(2)}%</span>
+            </div>`;
+            html += '</div>';
+
+            html += '</div>';
+            resultsDiv.innerHTML = html;
+        }
+
+        function calculateArbitrage2Way(bookmakers, totalStake, rounding, resultsDiv) {
+            // Find best odds
+            let bestA = { odds: 0, bookie: '' };
+            let bestB = { odds: 0, bookie: '' };
+
+            bookmakers.forEach(b => {
+                if (b.odds1 > bestA.odds) {
+                    bestA = { odds: b.odds1, bookie: b.name };
+                }
+                if (b.oddsX > bestB.odds) {
+                    bestB = { odds: b.oddsX, bookie: b.name };
+                }
+            });
+
+            // Calculate overround
+            const overround = 1 / bestA.odds + 1 / bestB.odds;
+
+            // Calculate stakes
+            let stakeA = (totalStake / bestA.odds) / overround;
+            let stakeB = (totalStake / bestB.odds) / overround;
+
+            // Apply rounding
+            stakeA = roundStake(stakeA, rounding);
+            stakeB = roundStake(stakeB, rounding);
+
+            // Recalculate actual total stake
+            const actualTotalStake = stakeA + stakeB;
+
+            // Calculate profits
+            const profitA = stakeA * bestA.odds - actualTotalStake;
+            const profitB = stakeB * bestB.odds - actualTotalStake;
+
+            const netProfitPct = (profitA / actualTotalStake) * 100;
+
+            // Display results
+            let html = '<div class="results">';
+            html += '<h3>Results (2-way)</h3>';
+
+            // Bookmakers
+            html += '<div class="results-section"><h4>Bookmakers</h4>';
+            bookmakers.forEach(b => {
+                html += `<div class="result-row">
+                    <span class="result-label">${b.name}</span>
+                    <span class="result-value">A: ${b.odds1.toFixed(2)} | B: ${b.oddsX.toFixed(2)}</span>
+                </div>`;
+            });
+            html += '</div>';
+
+            // Best odds
+            html += '<div class="results-section"><h4>Best Odds</h4>';
+            html += `<div class="result-row">
+                <span class="result-label">Outcome A</span>
+                <span class="result-value">${bestA.odds.toFixed(2)}</span>
+            </div>`;
+            html += `<div class="result-row">
+                <span class="result-label">Outcome B</span>
+                <span class="result-value">${bestB.odds.toFixed(2)}</span>
+            </div>`;
+            html += '</div>';
+
+            // Analysis
+            html += '<div class="results-section"><h4>Analysis</h4>';
+            html += `<div class="result-row">
+                <span class="result-label">Overround</span>
+                <span class="result-value">${overround.toFixed(4)}</span>
+            </div>`;
+            if (overround > 1) {
+                const margin = (overround - 1) * 100;
+                html += `<div class="result-row">
+                    <span class="result-label">Margin (vs. fair)</span>
+                    <span class="result-value negative">${margin.toFixed(2)}%</span>
+                </div>`;
+            } else {
+                const advantage = (1 - overround) * 100;
+                html += `<div class="result-row">
+                    <span class="result-label">Advantage</span>
+                    <span class="result-value positive">${advantage.toFixed(2)}%</span>
+                </div>`;
+            }
+            html += '</div>';
+
+            // Stakes
+            html += '<div class="results-section"><h4>Stakes</h4>';
+            html += `<div class="result-row">
+                <span class="result-label">Total stake (after rounding)</span>
+                <span class="result-value">${actualTotalStake.toFixed(2)}</span>
+            </div>`;
+            html += `<div class="result-row">
+                <span class="result-label">Stake on A at ${bestA.bookie}</span>
+                <span class="result-value">${stakeA.toFixed(2)}</span>
+            </div>`;
+            html += `<div class="result-row">
+                <span class="result-label">Stake on B at ${bestB.bookie}</span>
+                <span class="result-value">${stakeB.toFixed(2)}</span>
+            </div>`;
+            html += '</div>';
+
+            // Profit/Loss
+            html += '<div class="results-section"><h4>Profit/Loss</h4>';
+            const profitClassA = profitA >= 0 ? 'positive' : 'negative';
+            const profitClassB = profitB >= 0 ? 'positive' : 'negative';
+            const profitClassPct = netProfitPct >= 0 ? 'positive' : 'negative';
+            
+            html += `<div class="result-row">
+                <span class="result-label">If A wins</span>
+                <span class="result-value ${profitClassA}">${profitA.toFixed(2)}</span>
+            </div>`;
+            html += `<div class="result-row">
+                <span class="result-label">If B wins</span>
+                <span class="result-value ${profitClassB}">${profitB.toFixed(2)}</span>
             </div>`;
             html += `<div class="result-row">
                 <span class="result-label">Net profit %</span>
@@ -788,6 +1042,7 @@
         // Initialize with default values for demonstration
         window.addEventListener('DOMContentLoaded', () => {
             updateRemoveButtons();
+            updateBookmakerLabels();
         });
     </script>
 </body>
